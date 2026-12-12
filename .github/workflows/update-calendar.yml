@@ -1,10 +1,9 @@
-
 name: Update TPC Events Calendar
 
 on:
-  # Automatically run when a new issue is opened
+  # Run whenever an issue changes in any way that affects an event
   issues:
-    types: [opened]
+    types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
 
   # Allow manual execution from GitHub Actions
   workflow_dispatch:
@@ -20,12 +19,6 @@ concurrency:
 
 jobs:
   update-calendar:
-    # Manual runs always execute.
-    # Automatic runs require the event label.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      contains(github.event.issue.labels.*.name, 'event')
-
     runs-on: ubuntu-latest
 
     steps:
