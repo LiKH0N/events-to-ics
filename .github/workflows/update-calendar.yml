@@ -2,21 +2,30 @@
 name: Update TPC Events Calendar
 
 on:
+  # Automatically run when a new issue is opened
   issues:
     types: [opened]
+
+  # Allow manual execution from GitHub Actions
+  workflow_dispatch:
 
 permissions:
   contents: write
   issues: read
 
-# Prevent simultaneous workflows from overwriting each other's changes.
+# Prevent simultaneous calendar updates
 concurrency:
   group: tpc-calendar-update
   cancel-in-progress: false
 
 jobs:
   update-calendar:
-    if: contains(github.event.issue.labels.*.name, 'event')
+    # Process event issues automatically.
+    # Manual runs bypass this condition.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.issue.labels.*.name, 'event')
+
     runs-on: ubuntu-latest
 
     steps:
@@ -50,6 +59,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No calendar changes to commit."
           else
-            git commit -m "calendar: add event from issue #${{ github.event.issue.number }}"
+            git commit -m "calendar: update events calendar"
             git push origin main
           fi
