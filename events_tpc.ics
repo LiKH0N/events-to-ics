@@ -24,4 +24,93 @@ TZOFFSETFROM:+0700
 TZOFFSETTO:+0600
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+SUMMARY:Touch Grass: The Unplugged Linux Gathering & Nature Unconference
+DTSTART;TZID=Asia/Dhaka:20261107T133000
+DTEND;TZID=Asia/Dhaka:20261107T180000
+DTSTAMP:20261212T065509Z
+UID:penguin-meetup-issue-2@tpc.club
+SEQUENCE:1797058509
+COMMENT:Source: https://github.com/LiKH0N/events-to-ics/issues/2
+DESCRIPTION:An unplugged\, open-air super gathering! Step away from backli
+ t screens\, power down the daemons\, and touch actual grass with fellow Li
+ nux and FOSS enthusiasts. Featuring solar-powered LoRa mesh radios\, an op
+ en-air GPG key-signing party\, an offline Kiwix knowledge mirror\, acousti
+ c lightning talks\, frisbee\, and lawn snacks.\nLink^1: https://t.me/pengu
+ insclubnetwork
+LAST-MODIFIED:20261212T065509Z
+LOCATION:Ramna Park Lake Amphitheatre & Banyan Green\, Dhaka
+URL:https://t.me/penguinsclubnetwork
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:DIU Dev Meetup 2026
+DTSTART;TZID=Asia/Dhaka:20261206T083000
+DTEND;TZID=Asia/Dhaka:20261206T130000
+DTSTAMP:20261212T195922Z
+UID:penguin-meetup-issue-3@tpc.club
+SEQUENCE:1797105562
+COMMENT:Source: https://github.com/LiKH0N/events-to-ics/issues/3
+DESCRIPTION:A morning of talks\, a tech quiz and a hackathon at Daffodil I
+ nternational University\, with limited seats. Featuring the Devthon solo o
+ nline hackathon on Devpost\, four tech sessions and two panels\, a quiz\, 
+ an open source meet-up and a one-month bootcamp announcement.\nLink^1: htt
+ ps://ezyform.app/5b21479d-80e6-4fca-a145-7bbe97ad98c8\nLink^2: https://diu
+ -devthon.devpost.com/\nLink^3: https://diu-devthon.devpost.com/rules\nLink
+ ^4: https://www.facebook.com/dsc.diu/
+LAST-MODIFIED:20261212T195922Z
+LOCATION:Aminul Islam Hall\, 6th Floor of AB4\, DIU Permanent Campus
+URL:https://ezyform.app/5b21479d-80e6-4fca-a145-7bbe97ad98c8
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Touch Grass: The Unplugged Linux Gathering & Nature Unconference
+DTSTART;TZID=Asia/Dhaka:20261107T133000
+DTEND;TZID=Asia/Dhaka:20261107T180000
+DTSTAMP:20261212T195945Z
+UID:penguin-meetup-issue-4@tpc.club
+SEQUENCE:1797105585
+COMMENT:Source: https://github.com/LiKH0N/events-to-ics/issues/4
+DESCRIPTION:An unplugged\, open-air super gathering! Step away from backli
+ t screens\, power down the daemons\, and touch actual grass with fellow Li
+ nux and FOSS enthusiasts. Featuring solar-powered LoRa mesh radios\, an op
+ en-air GPG key-signing party\, an offline Kiwix knowledge mirror\, acousti
+ c lightning talks\, frisbee\, and lawn snacks.\nLink^1: https://t.me/pengu
+ insclubnetwork
+LAST-MODIFIED:20261212T195945Z
+LOCATION:Ramna Park Lake Amphitheatre & Banyan Green\, Dhaka
+URL:https://t.me/penguinsclubnetwork
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Penguins around Goor er Cha 🐧
+DTSTART;TZID=Asia/Dhaka:20261220T170000
+DTEND;TZID=Asia/Dhaka:20261220T190000
+DTSTAMP:20261212T200403Z
+UID:penguin-meetup-issue-5@tpc.club
+SEQUENCE:1797105843
+COMMENT:Source: https://github.com/LiKH0N/events-to-ics/issues/5
+DESCRIPTION:Some penguins may be spotted around Goor er Cha\, Mirpur 2 doi
+ ng regular penguin things. Come say hi if you're nearby! 👋\nLink^1: htt
+ ps://maps.app.goo.gl/ms2bmNk3vBuMG5Qv7\nLink^2: https://osm.org/go/5AFxRDo
+ Wc
+LAST-MODIFIED:20261212T200403Z
+LOCATION:Goor er Cha\, Mirpur 2
+URL:https://maps.app.goo.gl/ms2bmNk3vBuMG5Qv7
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Touch Grass: The Unplugged Linux Gathering & Nature Unconference
+DTSTART;TZID=Asia/Dhaka:20261107T133000
+DTEND;TZID=Asia/Dhaka:20261107T180000
+DTSTAMP:20261212T200835Z
+UID:penguin-meetup-issue-6@tpc.club
+SEQUENCE:1797106115
+COMMENT:Source: https://github.com/LiKH0N/events-to-ics/issues/6
+DESCRIPTION:An unplugged\, open-air super gathering! Step away from backli
+ t screens\, power down the daemons\, and touch actual grass with fellow Li
+ nux and FOSS enthusiasts. Featuring solar-powered LoRa mesh radios\, an op
+ en-air GPG key-signing party\, an offline Kiwix knowledge mirror\, acousti
+ c lightning talks\, frisbee\, and lawn snacks.\nLink^1: https://t.me/pengu
+ insclubnetwork
+LAST-MODIFIED:20261212T200835Z
+LOCATION:Ramna Park Lake Amphitheatre & Banyan Green\, Dhaka
+URL:https://t.me/penguinsclubnetwork
+END:VEVENT
 END:VCALENDAR
