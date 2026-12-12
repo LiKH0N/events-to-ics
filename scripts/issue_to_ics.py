@@ -73,40 +73,92 @@ def extract_section(body, heading):
     return match.group(1).strip() if match else ""
 
 
+KEY_MAP = {
+    "title": "title",
+    "startdateiso": "start_raw",
+    "enddateiso": "end_raw",
+    "location": "location_name",
+    "venuename": "venue_name",
+    "venueaddress": "venue_address",
+    "registrationurl": "registration_url",
+}
+
+
+def strip_value(value):
+    """Remove a trailing '# comment' and surrounding quotes."""
+
+    value = value.strip()
+
+    if value[:1] in ("'", '"'):
+        quote = value[0]
+        closing = value.find(quote, 1)
+
+        if closing != -1:
+            return value[1:closing].strip()
+
+    # Unquoted value: drop an inline comment.
+    value = re.split(r"\s+#", value, maxsplit=1)[0]
+
+    return value.strip().strip("\"'")
+
+
+def parse_key_value_lines(text):
+    """Fallback: read 'key: value' lines even when YAML is malformed."""
+
+    found = {}
+
+    for line in text.splitlines():
+        match = re.match(r"^\s*([A-Za-z][A-Za-z0-9_]*)\s*:\s*(.*)$", line)
+
+        if not match:
+            continue
+
+        field = KEY_MAP.get(match.group(1).lower())
+
+        if field and field not in found:
+            found[field] = strip_value(match.group(2))
+
+    return found
+
+
 def parse_frontmatter_issue(body):
     """
-    Parse issues created from the Markdown template (event.md):
-    a ```yaml block with keys such as title / startDateIso, followed by
-    '## Short Summary'. Returns {} when no such block exists.
+    Detect event data written as 'key: value' lines, as in the Markdown
+    template (event.md). Works with ```yaml, a plain ``` fence, or no
+    fence at all, and with quoted or unquoted values.
+    Returns {} when no event data is found.
     """
 
-    match = re.search(r"```ya?ml\s*\n(.*?)```", body, flags=re.DOTALL)
+    # The data lives above the first '## ' section heading.
+    top = re.split(r"^##\s", body, maxsplit=1, flags=re.MULTILINE)[0]
 
-    if not match:
+    data = {}
+
+    # 1. Proper YAML inside a fenced block (any language tag).
+    for block in re.findall(r"```[^\n]*\n(.*?)```", top, flags=re.DOTALL):
+        try:
+            loaded = yaml.safe_load(block)
+        except yaml.YAMLError:
+            continue
+
+        if isinstance(loaded, dict):
+            for key, value in loaded.items():
+                field = KEY_MAP.get(str(key).lower())
+
+                if field and value is not None and field not in data:
+                    data[field] = str(value).strip()
+
+    # 2. Fill anything still missing from plain 'key: value' lines.
+    for field, value in parse_key_value_lines(top).items():
+        data.setdefault(field, value)
+
+    if not data.get("title") and not data.get("start_raw"):
         return {}
 
-    try:
-        data = yaml.safe_load(match.group(1))
-    except yaml.YAMLError:
-        return {}
+    result = {name: data.get(name, "") for name in KEY_MAP.values()}
+    result["short_summary"] = extract_section(body, "Short Summary")
 
-    if not isinstance(data, dict):
-        return {}
-
-    def text(key):
-        value = data.get(key)
-        return "" if value is None else str(value).strip()
-
-    return {
-        "title": text("title"),
-        "start_raw": text("startDateIso"),
-        "end_raw": text("endDateIso"),
-        "location_name": text("location"),
-        "venue_name": text("venueName"),
-        "venue_address": text("venueAddress"),
-        "registration_url": text("registrationUrl"),
-        "short_summary": extract_section(body, "Short Summary"),
-    }
+    return result
 
 
 def parse_datetime(value):
@@ -230,7 +282,7 @@ def create_event(issue):
     """Convert one GitHub issue into an iCalendar event."""
 
     issue_number = issue["number"]
-    issue_body = issue.get("body") or ""
+    issue_body = (issue.get("body") or "").replace("\r\n", "\n")
 
     title = extract_field(
         issue_body,
@@ -286,6 +338,12 @@ def create_event(issue):
             venue_name = fm["venue_name"]
             venue_address = fm["venue_address"]
             registration_url = fm["registration_url"]
+
+    print(
+        f"Issue #{issue_number} detected -> "
+        f"title={title!r} | start={start_raw!r} | end={end_raw!r} | "
+        f"location={location_name!r} | summary={len(short_summary)} chars"
+    )
 
     # Validate mandatory fields.
     required = {
@@ -422,17 +480,31 @@ def github_api_get(url):
         ) from error
 
 
+def is_event_issue(issue):
+    """An event issue has the 'event' label OR a title starting '[Event]'."""
+
+    labels = {
+        (label.get("name") or "").strip().lower()
+        for label in issue.get("labels", [])
+    }
+
+    title = (issue.get("title") or "").strip().lower()
+
+    return "event" in labels or title.startswith("[event]")
+
+
 def fetch_all_event_issues():
-    """Fetch all issues carrying the event label, including closed issues."""
+    """Fetch all event issues (open and closed), without relying only on labels."""
 
     issues = []
     page = 1
+    total = 0
 
     while True:
 
         url = (
             f"https://api.github.com/repos/{REPOSITORY}/issues"
-            f"?state=all&labels=event&per_page=100&page={page}"
+            f"?state=all&per_page=100&page={page}"
         )
 
         results = github_api_get(url)
@@ -440,18 +512,26 @@ def fetch_all_event_issues():
         if not results:
             break
 
+        total += len(results)
+
         for issue in results:
 
             # Ignore pull requests.
             if "pull_request" in issue:
                 continue
 
-            issues.append(issue)
+            if is_event_issue(issue):
+                issues.append(issue)
 
         if len(results) < 100:
             break
 
         page += 1
+
+    print(
+        f"Repository {REPOSITORY}: {total} issues/PRs scanned, "
+        f"{len(issues)} recognised as events."
+    )
 
     return issues
 
