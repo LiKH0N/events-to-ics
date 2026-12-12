@@ -4,14 +4,14 @@ import re
 import sys
 import time
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 import yaml
-from icalendar import Calendar, Event, Timezone
+from icalendar import Calendar, Event, Timezone, TimezoneStandard
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -245,9 +245,18 @@ def create_calendar(rebuild=False):
     )
 
     if not has_timezone:
-        cal.add_component(
-            Timezone.from_tzinfo(DHAKA)
-        )
+        # Bangladesh is a fixed UTC+6 all year, so a minimal block is enough.
+        tz = Timezone()
+        tz.add("tzid", "Asia/Dhaka")
+
+        standard = TimezoneStandard()
+        standard.add("dtstart", datetime(1970, 1, 1))
+        standard.add("tzoffsetfrom", timedelta(hours=6))
+        standard.add("tzoffsetto", timedelta(hours=6))
+        standard.add("tzname", "+06")
+
+        tz.add_component(standard)
+        cal.add_component(tz)
 
     return cal
 
