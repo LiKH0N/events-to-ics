@@ -1,4 +1,3 @@
-
 import json
 import os
 import re
@@ -11,6 +10,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
+import yaml
 from icalendar import Calendar, Event, Timezone
 
 
@@ -55,6 +55,58 @@ def extract_field(body, heading):
         return ""
 
     return value
+
+
+def extract_section(body, heading):
+    """Extract the text under a '## Heading' section (markdown template)."""
+
+    pattern = (
+        r"^##\s+" + re.escape(heading) +
+        r"\s*\n(.*?)(?=^##\s+|\Z)"
+    )
+
+    match = re.search(
+        pattern, body,
+        flags=re.MULTILINE | re.DOTALL | re.IGNORECASE
+    )
+
+    return match.group(1).strip() if match else ""
+
+
+def parse_frontmatter_issue(body):
+    """
+    Parse issues created from the Markdown template (event.md):
+    a ```yaml block with keys such as title / startDateIso, followed by
+    '## Short Summary'. Returns {} when no such block exists.
+    """
+
+    match = re.search(r"```ya?ml\s*\n(.*?)```", body, flags=re.DOTALL)
+
+    if not match:
+        return {}
+
+    try:
+        data = yaml.safe_load(match.group(1))
+    except yaml.YAMLError:
+        return {}
+
+    if not isinstance(data, dict):
+        return {}
+
+    def text(key):
+        value = data.get(key)
+        return "" if value is None else str(value).strip()
+
+    return {
+        "title": text("title"),
+        "start_raw": text("startDateIso"),
+        "end_raw": text("endDateIso"),
+        "location_name": text("location"),
+        "venue_name": text("venueName"),
+        "venue_address": text("venueAddress"),
+        "registration_url": text("registrationUrl"),
+        "short_summary": extract_section(body, "Short Summary"),
+    }
 
 
 def parse_datetime(value):
@@ -198,6 +250,21 @@ def create_event(issue):
         "Registration / RSVP URL"
     )
 
+    # Fall back to the Markdown (frontmatter) template when the
+    # issue-form headings are not present.
+    if not title:
+        fm = parse_frontmatter_issue(issue_body)
+
+        if fm:
+            title = fm["title"]
+            start_raw = fm["start_raw"]
+            end_raw = fm["end_raw"]
+            short_summary = fm["short_summary"]
+            location_name = fm["location_name"]
+            venue_name = fm["venue_name"]
+            venue_address = fm["venue_address"]
+            registration_url = fm["registration_url"]
+
     # Validate mandatory fields.
     required = {
         "Event Title": title,
@@ -261,8 +328,21 @@ def create_event(issue):
 
     event = Event()
 
+    # Use the issue's last-edit time so every edit looks like a newer
+    # version of the same event (calendar apps ignore same-UID events
+    # whose SEQUENCE / LAST-MODIFIED did not increase).
+    updated_raw = issue.get("updated_at") or issue.get("created_at")
+    if updated_raw:
+        updated = datetime.fromisoformat(
+            updated_raw.replace("Z", "+00:00")
+        ).astimezone(UTC)
+    else:
+        updated = datetime.now(UTC)
+
     event.add("uid", uid)
-    event.add("dtstamp", datetime.now(UTC))
+    event.add("dtstamp", updated)
+    event.add("last-modified", updated)
+    event.add("sequence", int(updated.timestamp()))
     event.add("dtstart", start)
     event.add("dtend", end)
     event.add("summary", title)
@@ -383,53 +463,6 @@ def save_calendar(cal):
 
 
 # --------------------------------------------------
-# AUTOMATIC MODE
-# --------------------------------------------------
-
-def process_new_issue(payload):
-
-    issue = payload.get("issue")
-
-    if not issue:
-        raise ValueError("Issue data missing from GitHub payload.")
-
-    labels = {
-        label["name"].lower()
-        for label in issue.get("labels", [])
-    }
-
-    if "event" not in labels:
-        print("Issue has no event label. Skipping.")
-        return
-
-    event = create_event(issue)
-
-    cal = create_calendar(rebuild=False)
-
-    uid = str(event.get("uid"))
-
-    existing_uids = {
-        str(item.get("uid"))
-        for item in cal.walk("VEVENT")
-    }
-
-    if uid in existing_uids:
-        print(
-            f"Event from issue #{issue['number']} already exists. "
-            "Skipping duplicate."
-        )
-        return
-
-    cal.add_component(event)
-
-    save_calendar(cal)
-
-    print(
-        f"Successfully added event from issue #{issue['number']}."
-    )
-
-
-# --------------------------------------------------
 # MANUAL REBUILD MODE
 # --------------------------------------------------
 
@@ -445,7 +478,6 @@ def rebuild_calendar():
     cal = create_calendar(rebuild=True)
 
     added = 0
-    skipped = 0
     failed = 0
 
     for issue in issues:
@@ -467,22 +499,16 @@ def rebuild_calendar():
             failed += 1
 
             print(
-                f"Failed to process issue #{issue['number']}: {error}",
+                f"::warning::Skipped issue #{issue['number']}: {error}",
                 file=sys.stderr
             )
-
-    if failed:
-        raise RuntimeError(
-            f"Rebuild stopped: {failed} issue(s) failed validation. "
-            "The existing calendar was preserved."
-        )
 
     save_calendar(cal)
 
     print("--------------------------------")
     print("Calendar rebuild completed.")
     print(f"Events added: {added}")
-    print(f"Events skipped: {skipped}")
+    print(f"Events skipped (invalid): {failed}")
     print("--------------------------------")
 
 
@@ -492,37 +518,14 @@ def rebuild_calendar():
 
 def main():
 
-    event_name = os.environ.get(
-        "GITHUB_EVENT_NAME",
-        "issues"
-    )
+    event_name = os.environ.get("GITHUB_EVENT_NAME", "workflow_dispatch")
 
-    event_path = os.environ.get(
-        "GITHUB_EVENT_PATH",
-        "event.json"
-    )
+    if event_name not in ("workflow_dispatch", "issues"):
+        raise ValueError(f"Unsupported GitHub event: {event_name}")
 
-    if event_name == "workflow_dispatch":
-
-        rebuild_calendar()
-
-    elif event_name == "issues":
-
-        if not os.path.exists(event_path):
-            raise FileNotFoundError(
-                f"GitHub event payload not found: {event_path}"
-            )
-
-        with open(event_path, encoding="utf-8") as file:
-            payload = json.load(file)
-
-        process_new_issue(payload)
-
-    else:
-
-        raise ValueError(
-            f"Unsupported GitHub event: {event_name}"
-        )
+    # Always rebuild from every labelled issue. Edits, label changes,
+    # closes and deletions are then all reflected automatically.
+    rebuild_calendar()
 
 
 if __name__ == "__main__":
