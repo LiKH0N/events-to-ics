@@ -25,24 +25,6 @@ TZOFFSETTO:+0600
 END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
-SUMMARY:Touch Grass: The Unplugged Linux Gathering & Nature Unconference
-DTSTART;TZID=Asia/Dhaka:20261107T133000
-DTEND;TZID=Asia/Dhaka:20261107T180000
-DTSTAMP:20261212T195945Z
-UID:penguin-meetup-issue-4@tpc.club
-SEQUENCE:1797105585
-COMMENT:Source: https://github.com/LiKH0N/events-to-ics/issues/4
-DESCRIPTION:An unplugged\, open-air super gathering! Step away from backli
- t screens\, power down the daemons\, and touch actual grass with fellow Li
- nux and FOSS enthusiasts. Featuring solar-powered LoRa mesh radios\, an op
- en-air GPG key-signing party\, an offline Kiwix knowledge mirror\, acousti
- c lightning talks\, frisbee\, and lawn snacks.\nLink^1: https://t.me/pengu
- insclubnetwork
-LAST-MODIFIED:20261212T195945Z
-LOCATION:Ramna Park Lake Amphitheatre & Banyan Green\, Dhaka
-URL:https://t.me/penguinsclubnetwork
-END:VEVENT
-BEGIN:VEVENT
 SUMMARY:Penguins around Goor er Cha 🐧
 DTSTART;TZID=Asia/Dhaka:20261220T170000
 DTEND;TZID=Asia/Dhaka:20261220T190000
