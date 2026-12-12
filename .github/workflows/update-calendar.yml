@@ -1,0 +1,55 @@
+
+name: Update TPC Events Calendar
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: read
+
+# Prevent simultaneous workflows from overwriting each other's changes.
+concurrency:
+  group: tpc-calendar-update
+  cancel-in-progress: false
+
+jobs:
+  update-calendar:
+    if: contains(github.event.issue.labels.*.name, 'event')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Convert issue to calendar event
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: |
+          python scripts/issue_to_ics.py
+
+      - name: Commit updated calendar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add events_tpc.ics
+
+          if git diff --cached --quiet; then
+            echo "No calendar changes to commit."
+          else
+            git commit -m "calendar: add event from issue #${{ github.event.issue.number }}"
+            git push origin main
+          fi
