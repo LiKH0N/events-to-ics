@@ -20,8 +20,8 @@ concurrency:
 
 jobs:
   update-calendar:
-    # Process event issues automatically.
-    # Manual runs bypass this condition.
+    # Manual runs always execute.
+    # Automatic runs require the event label.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       contains(github.event.issue.labels.*.name, 'event')
@@ -29,28 +29,35 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           ref: main
 
+      # 2. Set up Python
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
+      # 3. Install dependencies
       - name: Install dependencies
         run: |
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-            - name: Convert issue to calendar event
+      # 4. Convert issue to calendar event
+      - name: Convert issue to calendar event
         env:
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           python scripts/issue_to_ics.py
 
+      # 5. Commit and push updated calendar
       - name: Commit updated calendar
         run: |
           git config user.name "github-actions[bot]"
