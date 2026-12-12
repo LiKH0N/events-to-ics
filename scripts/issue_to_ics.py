@@ -20,7 +20,7 @@ CALENDAR_FILE = ROOT / "events_tpc.ics"
 DHAKA = ZoneInfo("Asia/Dhaka")
 UTC = ZoneInfo("UTC")
 
-PRODID = "-//Penguin Meetup//TPC Events//EN"
+PRODID = "-//Penguin Meetup//"
 
 REPOSITORY = os.environ.get(
     "GITHUB_REPOSITORY",
@@ -200,6 +200,28 @@ def create_calendar(rebuild=False):
     return cal
 
 
+def event_uid(issue_number):
+    return f"penguin-meetup-issue-{issue_number}@tpc.club"
+
+
+def load_existing_events():
+    """Return {uid: VEVENT} for the events currently in the .ics file."""
+
+    if not CALENDAR_FILE.exists():
+        return {}
+
+    try:
+        with CALENDAR_FILE.open("rb") as file:
+            cal = Calendar.from_ical(file.read())
+    except Exception:
+        return {}
+
+    return {
+        str(component.get("uid")): component
+        for component in cal.walk("VEVENT")
+    }
+
+
 # --------------------------------------------------
 # EVENT CREATION
 # --------------------------------------------------
@@ -294,18 +316,7 @@ def create_event(issue):
             f"Issue #{issue_number}: End date must be after start date."
         )
 
-    # Build location without repeating identical components.
-    location_parts = []
-
-    for part in (venue_name, venue_address, location_name):
-        part = clean_location(part) if part else ""
-
-        if part and part.casefold() not in {
-            item.casefold() for item in location_parts
-        }:
-            location_parts.append(part)
-
-    location = ", ".join(location_parts)
+    location = clean_location(location_name)
 
     # Collect links.
     links = collect_links(issue_body)
@@ -324,7 +335,7 @@ def create_event(issue):
             links.insert(0, registration_url)
 
     # Stable UID based on GitHub issue number.
-    uid = f"tpc-github-issue-{issue_number}@tpc.club"
+    uid = event_uid(issue_number)
 
     event = Event()
 
@@ -355,7 +366,7 @@ def create_event(issue):
     description = short_summary.strip()
 
     if links:
-        description += "\n\n" + "\n".join(
+        description += "\n" + "\n".join(
             f"Link^{index}: {link}"
             for index, link in enumerate(links, start=1)
         )
@@ -474,6 +485,14 @@ def rebuild_calendar():
 
     print(f"Found {len(issues)} event issues.")
 
+    # Oldest issue first, so a new event is always added under the
+    # existing ones.
+    issues.sort(key=lambda item: item["number"])
+
+    # Remember what is already in the file, so an issue that is edited
+    # into an invalid state does not make its previous event vanish.
+    previous = load_existing_events()
+
     # Start with a completely fresh calendar.
     cal = create_calendar(rebuild=True)
 
@@ -499,16 +518,22 @@ def rebuild_calendar():
             failed += 1
 
             print(
-                f"::warning::Skipped issue #{issue['number']}: {error}",
+                f"::warning::Issue #{issue['number']} is invalid: {error}",
                 file=sys.stderr
             )
+
+            old_event = previous.get(event_uid(issue["number"]))
+
+            if old_event is not None:
+                cal.add_component(old_event)
+                print(f"Kept previous version of issue #{issue['number']}.")
 
     save_calendar(cal)
 
     print("--------------------------------")
     print("Calendar rebuild completed.")
     print(f"Events added: {added}")
-    print(f"Events skipped (invalid): {failed}")
+    print(f"Invalid issues: {failed}")
     print("--------------------------------")
 
 
